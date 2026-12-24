@@ -137,7 +137,7 @@ class MainActivity : Activity() {
         }
 
         val title = TextView(this).apply {
-            text = "🛡 DevXYZ123 VPN"
+            text = "🛡 DevXYZ Tunnel Pro"
             textSize = 30f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -567,7 +567,7 @@ class MainActivity : Activity() {
             }
             val image = ImageView(this).apply { setImageBitmap(bitmap) }
             AlertDialog.Builder(this)
-                .setTitle("QR Code DevXYZ123 VPN")
+                .setTitle("QR Code DevXYZ Tunnel Pro")
                 .setMessage("QR ini berisi kunci rahasia, jangan bagikan ke siapa pun.")
                 .setView(image)
                 .setPositiveButton("Tutup", null)
@@ -728,9 +728,9 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 "devxyz123_vpn",
-                "DevXYZ123 VPN",
+                "DevXYZ Tunnel Pro",
                 NotificationManager.IMPORTANCE_LOW
-            ).apply { description = "Status koneksi DevXYZ123 VPN" }
+            ).apply { description = "Status koneksi DevXYZ Tunnel Pro" }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
@@ -749,7 +749,7 @@ class MainActivity : Activity() {
         }
         val notification = builder
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("DevXYZ123 VPN Terhubung")
+            .setContentTitle("DevXYZ Tunnel Pro Terhubung")
             .setContentText("VPN aktif, koneksi kamu terlindungi")
             .setOngoing(true)
             .setContentIntent(openApp)

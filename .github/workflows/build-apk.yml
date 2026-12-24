@@ -14,9 +14,9 @@ jobs:
           mv MainActivity.kt app/src/main/java/com/devxyz123/vpn/
           mv strings.xml themes.xml app/src/main/res/values/
           mv proguard-rules.pro app/
-          cp "Logo DevXYZ Tunnel Pro PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          cp "Logo DevXYZ Tunnel Pro PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
-          cp "Logo DevXYZ Tunnel Pro JPG.jpg" app/src/main/res/drawable/latar_devxyz123_vpn.jpg
+          cp "Logo DevXYZ123 VPN PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp "Logo DevXYZ123 VPN PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          cp "Logo DevXYZ123 VPN JPG.jpg" app/src/main/res/drawable/latar_devxyz123_vpn.jpg
           cat > app/src/main/AndroidManifest.xml <<'MANIFEST'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">

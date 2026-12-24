@@ -359,6 +359,45 @@ class MainActivity : Activity() {
         root.addView(label("AllowedIPs"))
         root.addView(allowedSpinner)
         root.addView(note)
+        val protocolChips = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 24, 0, 8)
+        }
+        listOf("🛡 WireGuard", "🔒 OpenVPN", "🔑 IKEv2").forEachIndexed { index, name ->
+            protocolChips.addView(Button(this).apply {
+                text = name
+                setTextColor(Color.WHITE)
+                background = rounded(if (index == 0) "#0B63D6" else "#10294F", "#38B6FF", 32f)
+                setOnClickListener {
+                    if (index == 0) protocolSpinner.setSelection(0)
+                    else Toast.makeText(this@MainActivity, "$name belum terpasang, yang aktif WireGuard", Toast.LENGTH_LONG).show()
+                }
+            })
+        }
+        val infoRow = TextView(this).apply {
+            text = "🛡 Enkripsi AES-256   •   ⚡ Data Tanpa Batas   •   🌐 Server Jakarta"
+            textSize = 13f
+            setTextColor(Color.parseColor("#BFE3FF"))
+            gravity = Gravity.CENTER
+            background = rounded("#0B2148", "#1E5AA8", 28f)
+            setPadding(16, 24, 16, 24)
+        }
+        val bottomNav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 24, 0, 8)
+        }
+        listOf("⌂ Beranda", "🌐 Server", "☰ Pengaturan").forEach { name ->
+            bottomNav.addView(Button(this).apply {
+                text = name
+                setTextColor(Color.parseColor("#7FD4FF"))
+                background = rounded("#0B2148", "#1E5AA8", 28f)
+            })
+        }
+        root.addView(protocolChips)
+        root.addView(infoRow)
+        root.addView(bottomNav)
         setContentView(ScrollView(this).apply { addView(root) })
 
         protocolSections.forEachIndexed { index, layout ->

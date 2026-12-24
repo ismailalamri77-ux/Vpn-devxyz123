@@ -70,7 +70,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 connected = newState == Tunnel.State.UP
                 statusText.text = if (connected) "● TERHUBUNG" else "● TERPUTUS"
-                connectButton.text = if (connected) "⏻ Putuskan" else "⏻ Sambungkan"
+                connectButton.text = if (connected) "■ PUTUSKAN" else "▶ SAMBUNGKAN"
                 if (connected) {
                     showConnectedNotification()
                     ipText.text = "IP VPN: mengecek..."
@@ -107,10 +107,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 48, 48, 48)
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#06142E"), Color.parseColor("#0A2A5E"), Color.parseColor("#06142E"))
-            )
+            setBackgroundColor(Color.parseColor("#121212"))
         }
         fun label(text: String) = TextView(this).apply {
             this.text = text
@@ -234,7 +231,7 @@ class MainActivity : Activity() {
         }
 
         connectButton = Button(this).apply {
-            text = "⏻ Sambungkan"
+            text = "▶ SAMBUNGKAN"
             textSize = 20f
             setTextColor(Color.WHITE)
             background = rounded("#0B63D6", "#38B6FF", 36f)
@@ -334,6 +331,107 @@ class MainActivity : Activity() {
         root.addView(shield)
         root.addView(ipText)
         root.addView(checkIpButton)
+        val configListTitle = TextView(this).apply {
+            text = "Default"
+            textSize = 16f
+            setTextColor(Color.parseColor("#8AB4F8"))
+            background = rounded("#1F2A44", "#1F2A44", 40f)
+            setPadding(36, 16, 36, 16)
+        }
+        val configList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun refreshConfigList() {
+            configList.removeAllViews()
+            val saved = prefs.getStringSet("saved_configs", emptySet())?.toList()?.sorted() ?: emptyList()
+            if (saved.isEmpty()) {
+                configList.addView(TextView(this).apply {
+                    text = "Belum ada konfigurasi tersimpan. Isi konfigurasi di bawah, lalu ketuk Simpan Konfigurasi."
+                    setTextColor(Color.parseColor("#B0B0B0"))
+                    setPadding(24, 24, 24, 24)
+                })
+            }
+            saved.forEach { item ->
+                val parts = item.split("|||")
+                val name = parts.getOrNull(0) ?: "Konfigurasi"
+                val proto = parts.getOrNull(1) ?: "WireGuard"
+                val body = parts.getOrNull(2) ?: ""
+                val endpoint = Regex("Endpoint\\s*=\\s*(\\S+)").find(body)?.groupValues?.get(1)
+                    ?: Uri.parse(body).let { if (it.host != null) "${it.host}:${if (it.port == -1) 51820 else it.port}" else proto }
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = rounded("#1E1E1E", "#333333", 28f)
+                    setPadding(32, 24, 32, 24)
+                    setOnClickListener {
+                        configInput.setText(body)
+                        protocolSpinner.setSelection(0)
+                        Toast.makeText(this@MainActivity, "$name dipilih, ketuk SAMBUNGKAN", Toast.LENGTH_LONG).show()
+                    }
+                }
+                card.addView(TextView(this).apply {
+                    text = name
+                    textSize = 18f
+                    setTextColor(Color.WHITE)
+                })
+                card.addView(TextView(this).apply {
+                    text = "$endpoint    (${proto.uppercase()})"
+                    textSize = 14f
+                    setTextColor(Color.parseColor("#B0B0B0"))
+                })
+                val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                actions.addView(Button(this).apply {
+                    text = "Bagikan"
+                    setOnClickListener {
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, body)
+                        }
+                        startActivity(Intent.createChooser(share, "Bagikan konfigurasi"))
+                    }
+                })
+                actions.addView(Button(this).apply {
+                    text = "Edit"
+                    setOnClickListener {
+                        configInput.setText(body)
+                        Toast.makeText(this@MainActivity, "Edit konfigurasi di bawah, lalu Simpan Konfigurasi", Toast.LENGTH_LONG).show()
+                    }
+                })
+                actions.addView(Button(this).apply {
+                    text = "Hapus"
+                    setOnClickListener {
+                        val set = prefs.getStringSet("saved_configs", emptySet())?.toMutableSet() ?: mutableSetOf()
+                        set.remove(item)
+                        prefs.edit().putStringSet("saved_configs", set).apply()
+                        refreshConfigList()
+                    }
+                })
+                card.addView(actions)
+                configList.addView(card)
+                configList.addView(TextView(this).apply { text = ""; textSize = 8f })
+            }
+        }
+        val saveConfigButton = Button(this).apply {
+            text = "+ Simpan Konfigurasi"
+            setTextColor(Color.WHITE)
+            background = rounded("#E53935", "#E53935", 40f)
+            setPadding(0, 24, 0, 24)
+            setOnClickListener {
+                val body = currentText()
+                if (body.isEmpty()) {
+                    Toast.makeText(this@MainActivity, "Isi konfigurasi dulu", Toast.LENGTH_LONG).show()
+                } else {
+                    val proto = protocolSpinner.selectedItem.toString()
+                    val name = "$proto ${System.currentTimeMillis() % 10000}"
+                    val set = prefs.getStringSet("saved_configs", emptySet())?.toMutableSet() ?: mutableSetOf()
+                    set.add("$name|||$proto|||$body")
+                    prefs.edit().putStringSet("saved_configs", set).apply()
+                    refreshConfigList()
+                    Toast.makeText(this@MainActivity, "Konfigurasi tersimpan", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        root.addView(configListTitle)
+        root.addView(configList)
+        root.addView(saveConfigButton)
+        refreshConfigList()
         root.addView(label("Protokol"))
         root.addView(protocolSpinner)
         root.addView(wireGuardSection)

@@ -121,7 +121,7 @@ class MainActivity : Activity() {
                 if (password) {
                     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                 }
-                setText(prefs.getString(key, ""))
+                setText("")
                 setTextColor(Color.WHITE)
                 setHintTextColor(Color.parseColor("#7FA8D0"))
                 background = rounded("#0B2148", "#1E5AA8", 24f)
@@ -165,7 +165,7 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 6
             gravity = Gravity.TOP
-            setText(prefs.getString("config", ""))
+            setText("")
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#7FA8D0"))
             background = rounded("#0B2148", "#1E5AA8", 24f)
@@ -457,45 +457,6 @@ class MainActivity : Activity() {
         root.addView(label("AllowedIPs"))
         root.addView(allowedSpinner)
         root.addView(note)
-        val protocolChips = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, 24, 0, 8)
-        }
-        listOf("🛡 WireGuard", "🔒 OpenVPN", "🔑 IKEv2").forEachIndexed { index, name ->
-            protocolChips.addView(Button(this).apply {
-                text = name
-                setTextColor(Color.WHITE)
-                background = rounded(if (index == 0) "#0B63D6" else "#10294F", "#38B6FF", 32f)
-                setOnClickListener {
-                    if (index == 0) protocolSpinner.setSelection(0)
-                    else Toast.makeText(this@MainActivity, "$name belum terpasang, yang aktif WireGuard", Toast.LENGTH_LONG).show()
-                }
-            })
-        }
-        val infoRow = TextView(this).apply {
-            text = "🛡 Enkripsi AES-256   •   ⚡ Data Tanpa Batas   •   🌐 Server Jakarta"
-            textSize = 13f
-            setTextColor(Color.parseColor("#BFE3FF"))
-            gravity = Gravity.CENTER
-            background = rounded("#0B2148", "#1E5AA8", 28f)
-            setPadding(16, 24, 16, 24)
-        }
-        val bottomNav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, 24, 0, 8)
-        }
-        listOf("⌂ Beranda", "🌐 Server", "☰ Pengaturan").forEach { name ->
-            bottomNav.addView(Button(this).apply {
-                text = name
-                setTextColor(Color.parseColor("#7FD4FF"))
-                background = rounded("#0B2148", "#1E5AA8", 28f)
-            })
-        }
-        root.addView(protocolChips)
-        root.addView(infoRow)
-        root.addView(bottomNav)
         setContentView(ScrollView(this).apply { addView(root) })
 
         protocolSections.forEachIndexed { index, layout ->
@@ -701,21 +662,36 @@ class MainActivity : Activity() {
     }
 
     private fun checkIp() {
-        try {
-            val json = URL("https://ipwho.is/").readText()
-            fun value(key: String): String =
-                Regex("\"$key\"\\s*:\\s*\"([^\"]*)\"").find(json)?.groupValues?.get(1) ?: "-"
-            val ip = value("ip")
-            val country = value("country")
-            val city = value("city")
-            val isp = Regex("\"isp\"\\s*:\\s*\"([^\"]*)\"").find(json)?.groupValues?.get(1) ?: "-"
-            runOnUiThread {
-                ipText.text = "IP VPN:\n$ip\n$city, $country\n$isp"
+        val urls = listOf(
+            "https://api.ipify.org?format=json",
+            "https://ipapi.co/json/",
+            "https://ipwho.is/"
+        )
+        var lastError = ""
+        for (url in urls) {
+            try {
+                val connection = URL(url).openConnection()
+                connection.connectTimeout = 8000
+                connection.readTimeout = 8000
+                connection.setRequestProperty("User-Agent", "DevXYZ123VPN")
+                val json = connection.getInputStream().bufferedReader().readText()
+                fun value(key: String): String =
+                    Regex("\"$key\"\\s*:\\s*\"([^\"]*)\"").find(json)?.groupValues?.get(1) ?: "-"
+                val ip = value("ip")
+                if (ip == "-") continue
+                val country = value("country_name").let { if (it == "-") value("country") else it }
+                val city = value("city")
+                val isp = value("org").let { if (it == "-") value("isp") else it }
+                runOnUiThread {
+                    ipText.text = "IP VPN:\n$ip\n$city, $country\n$isp"
+                }
+                return
+            } catch (e: Exception) {
+                lastError = e.message ?: "gagal"
             }
-        } catch (e: Exception) {
-            runOnUiThread {
-                ipText.text = "IP VPN: gagal dicek, ${e.message}"
-            }
+        }
+        runOnUiThread {
+            ipText.text = "IP VPN: gagal dicek, $lastError"
         }
     }
 

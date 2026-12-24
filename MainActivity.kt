@@ -67,6 +67,7 @@ class MainActivity : Activity() {
     private val fields = mutableMapOf<String, EditText>()
     private var connected = false
     private var sshSession: Session? = null
+    private var pendingSshConnect = false
     private var socksServer: java.net.ServerSocket? = null
 
     private val tunnel = object : Tunnel {
@@ -765,7 +766,13 @@ class MainActivity : Activity() {
     private fun requestVpnPermission() {
         saveSettings()
         if (protocolSpinner.selectedItemPosition == 4) {
-            connectSsh()
+            val vpnIntent = android.net.VpnService.prepare(this)
+            if (vpnIntent != null) {
+                pendingSshConnect = true
+                startActivityForResult(vpnIntent, 2002)
+            } else {
+                connectSsh()
+            }
             return
         }
         if (protocolSpinner.selectedItemPosition != 0) {
@@ -1097,6 +1104,7 @@ class MainActivity : Activity() {
                     addLog("SSH terhubung, proxy SOCKS5 lokal 127.0.0.1:1080 aktif")
                     connectButton.text = "■ PUTUSKAN"
                     showConnectedNotification()
+                    startService(Intent(this, SocksVpnService::class.java))
                     ipText.text = "SSH terhubung ke $host:$port\nProxy SOCKS5 lokal 127.0.0.1:1080"
                 }
             } catch (e: Exception) {
@@ -1114,6 +1122,9 @@ class MainActivity : Activity() {
             thread {
                 try { sshSession?.disconnect() } catch (_: Exception) {}
                 try { socksServer?.close() } catch (_: Exception) {}
+                try {
+                    startService(Intent(this, SocksVpnService::class.java).apply { action = "STOP" })
+                } catch (_: Exception) {}
                 socksServer = null
                 sshSession = null
                 connected = false

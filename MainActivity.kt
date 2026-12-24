@@ -117,12 +117,12 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 48, 48, 48)
-            setBackgroundColor(Color.parseColor("#121212"))
+            setBackgroundColor(Color.parseColor("#160B2E"))
         }
         fun label(text: String) = TextView(this).apply {
             this.text = text
             textSize = 15f
-            setTextColor(Color.parseColor("#BFE3FF"))
+            setTextColor(Color.parseColor("#E9D5FF"))
             setPadding(0, 24, 0, 8)
         }
         fun field(key: String, hint: String, password: Boolean = false): EditText {
@@ -133,8 +133,8 @@ class MainActivity : Activity() {
                 }
                 setText("")
                 setTextColor(Color.WHITE)
-                setHintTextColor(Color.parseColor("#7FA8D0"))
-                background = rounded("#0B2148", "#1E5AA8", 24f)
+                setHintTextColor(Color.parseColor("#C4B5FD"))
+                background = rounded("#2A1650", "#7C3AED", 24f)
                 setPadding(28, 22, 28, 22)
             }
             fields[key] = edit
@@ -148,9 +148,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val subtitle = TextView(this).apply {
-            text = "Secure • Cepat • Privat"
+            text = "Secure • Fast • Private"
             textSize = 15f
-            setTextColor(Color.parseColor("#7FD4FF"))
+            setTextColor(Color.parseColor("#D8B4FE"))
             gravity = Gravity.CENTER
             setPadding(0, 16, 0, 32)
         }
@@ -159,7 +159,7 @@ class MainActivity : Activity() {
             textSize = 20f
             setTextColor(Color.parseColor("#FF6B6B"))
             gravity = Gravity.CENTER
-            background = rounded("#10294F", "#FF6B6B", 60f)
+            background = rounded("#2A1650", "#FF6B6B", 60f)
             setPadding(0, 20, 0, 20)
         }
         protocolSpinner = Spinner(this).apply {
@@ -177,8 +177,8 @@ class MainActivity : Activity() {
             gravity = Gravity.TOP
             setText("")
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#7FA8D0"))
-            background = rounded("#0B2148", "#1E5AA8", 24f)
+            setHintTextColor(Color.parseColor("#C4B5FD"))
+            background = rounded("#2A1650", "#7C3AED", 24f)
             setPadding(28, 22, 28, 22)
         }
 
@@ -248,7 +248,7 @@ class MainActivity : Activity() {
             text = "▶ SAMBUNGKAN"
             textSize = 20f
             setTextColor(Color.WHITE)
-            background = rounded("#0B63D6", "#38B6FF", 36f)
+            background = rounded("#9333EA", "#C084FC", 36f)
             setPadding(0, 28, 0, 28)
             setOnClickListener {
                 if (connected) disconnect() else requestVpnPermission()
@@ -288,7 +288,7 @@ class MainActivity : Activity() {
         val checkIpButton = Button(this).apply {
             text = "⌕ Cek IP VPN"
             setTextColor(Color.WHITE)
-            background = rounded("#0B63D6", "#38B6FF", 36f)
+            background = rounded("#9333EA", "#C084FC", 36f)
             setPadding(0, 24, 0, 24)
             setOnClickListener {
                 ipText.text = "IP VPN: mengecek..."
@@ -298,7 +298,7 @@ class MainActivity : Activity() {
         pingText = TextView(this).apply {
             text = "Ping: belum dites"
             textSize = 15f
-            setTextColor(Color.parseColor("#BFE3FF"))
+            setTextColor(Color.parseColor("#E9D5FF"))
             setPadding(0, 12, 0, 0)
         }
         dnsInput = EditText(this).apply {
@@ -328,19 +328,26 @@ class MainActivity : Activity() {
                 "Jangan bagikan ke siapa pun. WireGuard sudah bisa menyambung langsung, " +
                 "protokol lain pengaturannya tersimpan dan mesinnya dipasang bertahap."
             textSize = 13f
-            setTextColor(Color.parseColor("#BFE3FF"))
+            setTextColor(Color.parseColor("#E9D5FF"))
             setPadding(0, 24, 0, 0)
         }
 
         root.addView(title)
         root.addView(subtitle)
         val shield = TextView(this).apply {
-            text = "🛡"
+            text = "🛡⚡"
             textSize = 90f
             gravity = Gravity.CENTER
-            background = rounded("#0B2A5E", "#22D3EE", 300f)
+            background = rounded("#2A1650", "#C084FC", 300f)
             setPadding(0, 40, 0, 40)
         }
+        val shieldText = TextView(this).apply {
+            text = "🛡⚡"
+            textSize = 110f
+            gravity = Gravity.CENTER
+            setPadding(0, 30, 0, 10)
+        }
+        root.addView(shieldText)
         root.addView(statusText)
         root.addView(shield)
         root.addView(ipText)
@@ -445,7 +452,7 @@ class MainActivity : Activity() {
         val presetWireGuardButton = Button(this).apply {
             text = "▶ SAMBUNGKAN WARP+3"
             setTextColor(Color.WHITE)
-            background = rounded("#0B63D6", "#38B6FF", 40f)
+            background = rounded("#9333EA", "#C084FC", 40f)
             setPadding(0, 28, 0, 28)
             setOnClickListener {
                 protocolSpinner.setSelection(0)
@@ -470,8 +477,8 @@ class MainActivity : Activity() {
         logText = TextView(this).apply {
             text = ""
             textSize = 13f
-            setTextColor(Color.parseColor("#BFE3FF"))
-            background = rounded("#0B2148", "#1E5AA8", 24f)
+            setTextColor(Color.parseColor("#E9D5FF"))
+            background = rounded("#2A1650", "#7C3AED", 24f)
             setPadding(28, 22, 28, 22)
         }
         root.addView(logText)

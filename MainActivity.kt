@@ -2,6 +2,7 @@ package com.devxyz123.vpn
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.net.VpnService
 import android.os.Bundle
 import android.text.InputType
@@ -20,12 +21,6 @@ import java.io.BufferedReader
 import java.io.StringReader
 import kotlin.concurrent.thread
 
-/**
- * DevXYZ123 VPN
- * Aplikasi VPN Android berbasis mesin WireGuard resmi.
- * Pengguna menempel konfigurasi WireGuard (.conf) dari VPS sendiri,
- * lalu menekan Sambungkan. Android akan meminta izin VPN.
- */
 class MainActivity : Activity() {
 
     private lateinit var backend: Backend
@@ -48,21 +43,19 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         backend = GoBackend(applicationContext)
-
         val prefs = getSharedPreferences("devxyz123vpn", MODE_PRIVATE)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 48, 48, 48)
         }
-
         val title = TextView(this).apply {
             text = "DevXYZ123 VPN"
             textSize = 28f
             gravity = Gravity.CENTER
         }
         val subtitle = TextView(this).apply {
-            text = "Tempel konfigurasi WireGuard dari VPS kamu, lalu sambungkan."
+            text = "Tempel link wireguard:// atau konfigurasi WireGuard, lalu sambungkan."
             textSize = 15f
             gravity = Gravity.CENTER
             setPadding(0, 16, 0, 32)
@@ -74,9 +67,9 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, 24)
         }
         configInput = EditText(this).apply {
-            hint = "[Interface]\nPrivateKey = ...\nAddress = 10.0.0.2/32\nDNS = 1.1.1.1\n\n[Peer]\nPublicKey = ...\nEndpoint = domainkamu.com:51820\nAllowedIPs = 0.0.0.0/0"
+            hint = "wireguard://..."
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            minLines = 10
+            minLines = 8
             gravity = Gravity.TOP
             setText(prefs.getString("config", ""))
         }
@@ -88,8 +81,7 @@ class MainActivity : Activity() {
             }
         }
         val note = TextView(this).apply {
-            text = "Catatan: konfigurasi berisi PrivateKey, jangan bagikan ke siapa pun. " +
-                "VPN ini memakai server VPS kamu sendiri, bukan server gratis."
+            text = "Catatan: link dan konfigurasi berisi PrivateKey, jangan bagikan ke siapa pun."
             textSize = 13f
             setPadding(0, 24, 0, 0)
         }
@@ -123,10 +115,38 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun linkToConfig(link: String): String {
+        val uri = Uri.parse(link)
+        val privateKey = uri.getQueryParameter("privatekey")
+            ?: uri.userInfo
+            ?: throw IllegalArgumentException("PrivateKey tidak ditemukan di link")
+        val publicKey = uri.getQueryParameter("publickey")
+            ?: throw IllegalArgumentException("PublicKey tidak ditemukan di link")
+        val address = uri.getQueryParameter("address") ?: "172.16.0.2/32"
+        val dns = uri.getQueryParameter("dns") ?: "1.1.1.1"
+        val mtu = uri.getQueryParameter("mtu") ?: "1280"
+        val allowedIps = uri.getQueryParameter("allowedips") ?: "0.0.0.0/0, ::/0"
+        val host = uri.host ?: throw IllegalArgumentException("Server tidak ditemukan di link")
+        val port = if (uri.port == -1) 51820 else uri.port
+        return """
+            [Interface]
+            PrivateKey = $privateKey
+            Address = $address
+            DNS = $dns
+            MTU = $mtu
+
+            [Peer]
+            PublicKey = $publicKey
+            Endpoint = $host:$port
+            AllowedIPs = $allowedIps
+            PersistentKeepalive = 25
+        """.trimIndent()
+    }
+
     private fun connect() {
         val text = configInput.text.toString().trim()
         if (text.isEmpty()) {
-            Toast.makeText(this, "Tempel konfigurasi WireGuard dulu", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Tempel link wireguard:// dulu", Toast.LENGTH_LONG).show()
             return
         }
         getSharedPreferences("devxyz123vpn", MODE_PRIVATE)
@@ -134,7 +154,8 @@ class MainActivity : Activity() {
         statusText.text = "Status: Menyambungkan..."
         thread {
             try {
-                val config = Config.parse(BufferedReader(StringReader(text)))
+                val configText = if (text.startsWith("wireguard://")) linkToConfig(text) else text
+                val config = Config.parse(BufferedReader(StringReader(configText)))
                 backend.setState(tunnel, Tunnel.State.UP, config)
             } catch (e: Exception) {
                 runOnUiThread {

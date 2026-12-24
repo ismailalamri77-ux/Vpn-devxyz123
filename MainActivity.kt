@@ -74,9 +74,12 @@ class MainActivity : Activity() {
         override fun getName(): String = "devxyz123"
         override fun onStateChange(newState: Tunnel.State) {
             runOnUiThread {
+                val wasConnected = connected
                 connected = newState == Tunnel.State.UP
                 statusText.text = if (connected) "● TERHUBUNG" else "● TERPUTUS"
-                addLog(if (connected) "VPN terhubung" else "VPN terputus")
+                if (connected != wasConnected) {
+                    addLog(if (connected) "VPN terhubung" else "VPN terputus")
+                }
                 connectButton.text = if (connected) "■ PUTUSKAN" else "▶ SAMBUNGKAN"
                 if (connected) {
                     showConnectedNotification()
@@ -714,7 +717,11 @@ class MainActivity : Activity() {
                 val city = value("city")
                 val isp = value("org").let { if (it == "-") value("isp") else it }
                 runOnUiThread {
-                    ipText.text = "IP VPN:\n$ip\n$city, $country\n$isp"
+                    val place = listOf(city, country).filter { it != "-" && it.isNotEmpty() }.joinToString(", ")
+                    val provider = if (isp != "-") isp else ""
+                    ipText.text = "IP VPN:\n$ip" +
+                        (if (place.isNotEmpty()) "\n$place" else "") +
+                        (if (provider.isNotEmpty()) "\n$provider" else "")
                 }
                 return
             } catch (e: Exception) {
@@ -1148,7 +1155,6 @@ class MainActivity : Activity() {
         }
     }
     companion object {
-        private const val PRESET_WIREGUARD_CONFIG = "wireguard://0MUG9HCB1%2FBpGld9sPul9hiOcoaL6rySZ6jV9%2FZmJ3I%3D@188.114.96.1:2408?address=172.16.0.2%2F32%2C2606%3A4700%3A110%3A859b%3A1a24%3Aba09%3A3ab7%3A78c9%2F128&publickey=bmXOC%2BF1FxEMF9dyiK2H5%2F1SUtzH0JuVo51h2wPfgyo%3D&privatekey=0MUG9HCB1%2FBpGld9sPul9hiOcoaL6rySZ6jV9%2FZmJ3I%3D#%F0%9F%94%A5%E2%98%81%EF%B8%8F%20WARP%2B%202"
-    
+        private const val PRESET_WIREGUARD_CONFIG = "wireguard://0MUG9HCB1%2FBpGld9sPul9hiOcoaL6rySZ6jV9%2FZmJ3I%3D@188.114.96.1:2408?address=172.16.0.2%2F32%2C2606%3A4700%3A110%3A859b%3A1a24%3Aba09%3A3ab7%3A78c9%2F128&publickey=bmXOC%2BF1FxEMF9dyiK2H5%2F1SUtzH0JuVo51h2wPfgyo%3D&privatekey=0MUG9HCB1%2FBpGld9sPul9hiOcoaL6rySZ6jV9%2FZmJ3I%3D#%F0%9F%94%A5%E2%98%81%EF%B8%8F%20WARP%2B%202".
     }
 }

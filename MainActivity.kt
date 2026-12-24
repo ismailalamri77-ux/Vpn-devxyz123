@@ -41,6 +41,8 @@ import com.wireguard.android.backend.Backend
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
+import com.jcraft.jsch.JSch
+import com.jcraft.jsch.Session
 import java.io.BufferedReader
 import java.io.StringReader
 import java.net.InetAddress
@@ -59,10 +61,12 @@ class MainActivity : Activity() {
     private lateinit var protocolSpinner: Spinner
     private lateinit var pingText: TextView
     private lateinit var ipText: TextView
+    private lateinit var logText: TextView
     private lateinit var connectButton: Button
     private val protocolSections = mutableListOf<LinearLayout>()
     private val fields = mutableMapOf<String, EditText>()
     private var connected = false
+    private var sshSession: Session? = null
 
     private val tunnel = object : Tunnel {
         override fun getName(): String = "devxyz123"
@@ -70,6 +74,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 connected = newState == Tunnel.State.UP
                 statusText.text = if (connected) "● TERHUBUNG" else "● TERPUTUS"
+                addLog(if (connected) "VPN terhubung" else "VPN terputus")
                 connectButton.text = if (connected) "■ PUTUSKAN" else "▶ SAMBUNGKAN"
                 if (connected) {
                     showConnectedNotification()
@@ -456,6 +461,20 @@ class MainActivity : Activity() {
         root.addView(keepaliveInput)
         root.addView(label("AllowedIPs"))
         root.addView(allowedSpinner)
+        root.addView(label("Log Koneksi"))
+        logText = TextView(this).apply {
+            text = ""
+            textSize = 13f
+            setTextColor(Color.parseColor("#BFE3FF"))
+            background = rounded("#0B2148", "#1E5AA8", 24f)
+            setPadding(28, 22, 28, 22)
+        }
+        root.addView(logText)
+        val clearLogButton = Button(this).apply {
+            text = "Bersihkan Log"
+            setOnClickListener { logText.text = "" }
+        }
+        root.addView(clearLogButton)
         root.addView(note)
         setContentView(ScrollView(this).apply { addView(root) })
 
@@ -661,6 +680,16 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun addLog(message: String) {
+        runOnUiThread {
+            if (::logText.isInitialized) {
+                val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
+                    .format(java.util.Date())
+                logText.text = "[$time] $message\n" + logText.text.toString()
+            }
+        }
+    }
+
     private fun checkIp() {
         val urls = listOf(
             "https://api.ipify.org?format=json",
@@ -734,6 +763,10 @@ class MainActivity : Activity() {
 
     private fun requestVpnPermission() {
         saveSettings()
+        if (protocolSpinner.selectedItemPosition == 4) {
+            connectSsh()
+            return
+        }
         if (protocolSpinner.selectedItemPosition != 0) {
             val name = protocolSpinner.selectedItem.toString()
             statusText.text = "● Pengaturan $name tersimpan"
@@ -861,6 +894,7 @@ class MainActivity : Activity() {
         }
         saveSettings()
         statusText.text = "● MENYAMBUNGKAN..."
+        addLog("Menyambungkan WireGuard...")
         thread {
             try {
                 val configText = if (text.startsWith("wireguard://")) {
@@ -873,13 +907,66 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 runOnUiThread {
                     statusText.text = "● GAGAL"
+                    addLog("Gagal: ${e.message}")
                     Toast.makeText(this, "Gagal: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
 
+    private fun connectSsh() {
+        val host = fields["ssh_server"]?.text?.toString()?.trim().orEmpty()
+        val port = fields["ssh_port"]?.text?.toString()?.trim()?.toIntOrNull() ?: 443
+        val user = fields["ssh_user"]?.text?.toString()?.trim().orEmpty()
+        val password = fields["ssh_password"]?.text?.toString().orEmpty()
+        if (host.isEmpty() || user.isEmpty() || password.isEmpty()) {
+            Toast.makeText(this, "Isi server, username, dan password SSH dulu", Toast.LENGTH_LONG).show()
+            return
+        }
+        statusText.text = "● MENYAMBUNGKAN SSH..."
+        addLog("Menyambungkan SSH ke $host:$port sebagai $user...")
+        thread {
+            try {
+                val session = JSch().getSession(user, host, port)
+                session.setPassword(password)
+                session.setConfig("StrictHostKeyChecking", "no")
+                session.setConfig("PreferredAuthentications", "password")
+                session.connect(15000)
+                session.setPortForwardingL(1080)
+                sshSession = session
+                connected = true
+                runOnUiThread {
+                    statusText.text = "● TERHUBUNG SSH"
+                    addLog("SSH terhubung, proxy SOCKS5 lokal 127.0.0.1:1080 aktif")
+                    connectButton.text = "■ PUTUSKAN"
+                    showConnectedNotification()
+                    ipText.text = "SSH terhubung ke $host:$port\nProxy SOCKS5 lokal 127.0.0.1:1080"
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    statusText.text = "● GAGAL SSH"
+                    addLog("SSH gagal: ${e.message}")
+                    Toast.makeText(this, "SSH gagal: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     private fun disconnect() {
+        if (sshSession != null) {
+            thread {
+                try { sshSession?.disconnect() } catch (_: Exception) {}
+                sshSession = null
+                connected = false
+                runOnUiThread {
+                    statusText.text = "● TERPUTUS"
+                    connectButton.text = "▶ SAMBUNGKAN"
+                    hideNotification()
+                    ipText.text = "IP VPN:\n—"
+                }
+            }
+            return
+        }
         thread {
             try {
                 backend.setState(tunnel, Tunnel.State.DOWN, null)

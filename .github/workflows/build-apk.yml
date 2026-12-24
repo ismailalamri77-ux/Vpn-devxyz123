@@ -17,7 +17,6 @@ jobs:
           cp "Logo DevXYZ123 VPN PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           cp "Logo DevXYZ123 VPN PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
           cp "Logo DevXYZ123 VPN JPG.jpg" app/src/main/res/drawable/latar_devxyz123_vpn.jpg
-          sed -i 's|setContentView(ScrollView(this).apply { addView(root) })|root.setBackgroundResource(R.drawable.latar_devxyz123_vpn)\n        setContentView(ScrollView(this).apply { addView(root) })|' app/src/main/java/com/devxyz123/vpn/MainActivity.kt
           cat > app/src/main/AndroidManifest.xml <<'MANIFEST'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">

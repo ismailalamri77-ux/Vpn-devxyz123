@@ -1035,7 +1035,6 @@ class MainActivity : Activity() {
                         }
                         override fun getInputStream(socket: java.net.Socket) = socket.getInputStream()
                         override fun getOutputStream(socket: java.net.Socket) = socket.getOutputStream()
-                        override fun isConnected(socket: java.net.Socket) = socket.isConnected
                     })
                     addLog("Menyambungkan SSH lewat TLS SSL 1.3 ke $host:$port, SNI $serverName")
                 }

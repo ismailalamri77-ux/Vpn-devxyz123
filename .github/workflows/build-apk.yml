@@ -1,4 +1,4 @@
-name: Build APK DevXYZ123 VPN
+name: Build APK DevXYZ Tunnel Pro
 on:
   push:
     branches: [ main ]
@@ -14,9 +14,9 @@ jobs:
           mv MainActivity.kt app/src/main/java/com/devxyz123/vpn/
           mv strings.xml themes.xml app/src/main/res/values/
           mv proguard-rules.pro app/
-          cp "Logo DevXYZ123 VPN PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          cp "Logo DevXYZ123 VPN PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
-          cp "Logo DevXYZ123 VPN JPG.jpg" app/src/main/res/drawable/latar_devxyz123_vpn.jpg
+          cp "Logo DevXYZ Tunnel Pro PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp "Logo DevXYZ Tunnel Pro PNG.png" app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          cp "Logo DevXYZ Tunnel Pro JPG.jpg" app/src/main/res/drawable/latar_devxyz123_vpn.jpg
           cat > app/src/main/AndroidManifest.xml <<'MANIFEST'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -27,7 +27,7 @@ jobs:
               <uses-permission android:name="android.permission.CAMERA" />
               <application
                   android:allowBackup="true"
-                  android:label="DevXYZ123 VPN"
+                  android:label="DevXYZ Tunnel Pro"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:supportsRtl="true"

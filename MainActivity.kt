@@ -1015,7 +1015,30 @@ class MainActivity : Activity() {
         addLog("Menyambungkan SSH ke $host:$port sebagai $user...")
         thread {
             try {
+                val sni = fields["ssh_sni"]?.text?.toString()?.trim().orEmpty()
+                val useTls = sni.isNotEmpty() || port == 443
                 val session = JSch().getSession(user, host, port)
+                if (useTls) {
+                    val serverName = if (sni.isNotEmpty()) sni else host
+                    session.setSocketFactory(object : com.jcraft.jsch.SocketFactory {
+                        override fun createSocket(hostName: String, portNumber: Int): java.net.Socket {
+                            val factory = javax.net.ssl.SSLSocketFactory.getDefault() as javax.net.ssl.SSLSocketFactory
+                            val socket = factory.createSocket() as javax.net.ssl.SSLSocket
+                            socket.connect(java.net.InetSocketAddress(hostName, portNumber), 15000)
+                            val params = socket.sslParameters
+                            params.serverNames = listOf(javax.net.ssl.SNIHostName(serverName))
+                            socket.sslParameters = params
+                            socket.enabledProtocols = arrayOf("TLSv1.3", "TLSv1.2")
+                            socket.startHandshake()
+                            addLog("TLS terhubung, SNI $serverName, protokol ${socket.session.protocol}")
+                            return socket
+                        }
+                        override fun getInputStream(socket: java.net.Socket) = socket.getInputStream()
+                        override fun getOutputStream(socket: java.net.Socket) = socket.getOutputStream()
+                        override fun isConnected(socket: java.net.Socket) = socket.isConnected
+                    })
+                    addLog("Menyambungkan SSH lewat TLS SSL 1.3 ke $host:$port, SNI $serverName")
+                }
                 session.setPassword(password)
                 session.setConfig("StrictHostKeyChecking", "no")
                 session.setConfig("PreferredAuthentications", "password")

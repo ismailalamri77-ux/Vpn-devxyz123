@@ -10,6 +10,8 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
@@ -42,6 +44,7 @@ import com.wireguard.config.Config
 import java.io.BufferedReader
 import java.io.StringReader
 import java.net.InetAddress
+import java.net.URL
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
@@ -55,6 +58,7 @@ class MainActivity : Activity() {
     private lateinit var allowedSpinner: Spinner
     private lateinit var protocolSpinner: Spinner
     private lateinit var pingText: TextView
+    private lateinit var ipText: TextView
     private lateinit var connectButton: Button
     private val protocolSections = mutableListOf<LinearLayout>()
     private val fields = mutableMapOf<String, EditText>()
@@ -65,9 +69,19 @@ class MainActivity : Activity() {
         override fun onStateChange(newState: Tunnel.State) {
             runOnUiThread {
                 connected = newState == Tunnel.State.UP
-                statusText.text = if (connected) "Status: TERHUBUNG" else "Status: Terputus"
-                connectButton.text = if (connected) "Putuskan" else "Sambungkan"
-                if (connected) showConnectedNotification() else hideNotification()
+                statusText.text = if (connected) "● TERHUBUNG" else "● TERPUTUS"
+                connectButton.text = if (connected) "⏻ Putuskan" else "⏻ Sambungkan"
+                if (connected) {
+                    showConnectedNotification()
+                    ipText.text = "IP VPN: mengecek..."
+                    thread {
+                        Thread.sleep(2000)
+                        checkIp()
+                    }
+                } else {
+                    hideNotification()
+                    ipText.text = "IP VPN:\n—"
+                }
             }
         }
     }
@@ -83,13 +97,25 @@ class MainActivity : Activity() {
         }
         val prefs = getSharedPreferences("devxyz123vpn", MODE_PRIVATE)
 
+        fun rounded(fill: String, stroke: String, radius: Float = 40f): GradientDrawable {
+            return GradientDrawable().apply {
+                setColor(Color.parseColor(fill))
+                setStroke(3, Color.parseColor(stroke))
+                cornerRadius = radius
+            }
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 48, 48, 48)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#06142E"), Color.parseColor("#0A2A5E"), Color.parseColor("#06142E"))
+            )
         }
         fun label(text: String) = TextView(this).apply {
             this.text = text
             textSize = 15f
+            setTextColor(Color.parseColor("#BFE3FF"))
             setPadding(0, 24, 0, 8)
         }
         fun field(key: String, hint: String, password: Boolean = false): EditText {
@@ -99,27 +125,35 @@ class MainActivity : Activity() {
                     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                 }
                 setText(prefs.getString(key, ""))
+                setTextColor(Color.WHITE)
+                setHintTextColor(Color.parseColor("#7FA8D0"))
+                background = rounded("#0B2148", "#1E5AA8", 24f)
+                setPadding(28, 22, 28, 22)
             }
             fields[key] = edit
             return edit
         }
 
         val title = TextView(this).apply {
-            text = "DevXYZ123 VPN"
-            textSize = 28f
+            text = "🛡 DevXYZ123 VPN"
+            textSize = 30f
+            setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
         val subtitle = TextView(this).apply {
-            text = "Pilih protokol, isi pengaturannya, lalu sambungkan."
+            text = "Secure • Cepat • Privat"
             textSize = 15f
+            setTextColor(Color.parseColor("#7FD4FF"))
             gravity = Gravity.CENTER
             setPadding(0, 16, 0, 32)
         }
         statusText = TextView(this).apply {
-            text = "Status: Terputus"
-            textSize = 18f
+            text = "● TERPUTUS"
+            textSize = 20f
+            setTextColor(Color.parseColor("#FF6B6B"))
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 24)
+            background = rounded("#10294F", "#FF6B6B", 60f)
+            setPadding(0, 20, 0, 20)
         }
         protocolSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
@@ -135,6 +169,10 @@ class MainActivity : Activity() {
             minLines = 6
             gravity = Gravity.TOP
             setText(prefs.getString("config", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#7FA8D0"))
+            background = rounded("#0B2148", "#1E5AA8", 24f)
+            setPadding(28, 22, 28, 22)
         }
 
         fun section(vararg views: View): LinearLayout {
@@ -196,8 +234,11 @@ class MainActivity : Activity() {
         }
 
         connectButton = Button(this).apply {
-            text = "Sambungkan"
-            textSize = 18f
+            text = "⏻ Sambungkan"
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            background = rounded("#0B63D6", "#38B6FF", 36f)
+            setPadding(0, 28, 0, 28)
             setOnClickListener {
                 if (connected) disconnect() else requestVpnPermission()
             }
@@ -226,9 +267,27 @@ class MainActivity : Activity() {
             text = "Ping Server"
             setOnClickListener { pingServer() }
         }
+        ipText = TextView(this).apply {
+            text = "IP VPN:\n—"
+            textSize = 30f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(0, 24, 0, 16)
+        }
+        val checkIpButton = Button(this).apply {
+            text = "⌕ Cek IP VPN"
+            setTextColor(Color.WHITE)
+            background = rounded("#0B63D6", "#38B6FF", 36f)
+            setPadding(0, 24, 0, 24)
+            setOnClickListener {
+                ipText.text = "IP VPN: mengecek..."
+                thread { checkIp() }
+            }
+        }
         pingText = TextView(this).apply {
             text = "Ping: belum dites"
             textSize = 15f
+            setTextColor(Color.parseColor("#BFE3FF"))
             setPadding(0, 12, 0, 0)
         }
         dnsInput = EditText(this).apply {
@@ -258,12 +317,23 @@ class MainActivity : Activity() {
                 "Jangan bagikan ke siapa pun. WireGuard sudah bisa menyambung langsung, " +
                 "protokol lain pengaturannya tersimpan dan mesinnya dipasang bertahap."
             textSize = 13f
+            setTextColor(Color.parseColor("#BFE3FF"))
             setPadding(0, 24, 0, 0)
         }
 
         root.addView(title)
         root.addView(subtitle)
+        val shield = TextView(this).apply {
+            text = "🛡"
+            textSize = 90f
+            gravity = Gravity.CENTER
+            background = rounded("#0B2A5E", "#22D3EE", 300f)
+            setPadding(0, 40, 0, 40)
+        }
         root.addView(statusText)
+        root.addView(shield)
+        root.addView(ipText)
+        root.addView(checkIpButton)
         root.addView(label("Protokol"))
         root.addView(protocolSpinner)
         root.addView(wireGuardSection)
@@ -493,6 +563,25 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun checkIp() {
+        try {
+            val json = URL("https://ipwho.is/").readText()
+            fun value(key: String): String =
+                Regex("\"$key\"\\s*:\\s*\"([^\"]*)\"").find(json)?.groupValues?.get(1) ?: "-"
+            val ip = value("ip")
+            val country = value("country")
+            val city = value("city")
+            val isp = Regex("\"isp\"\\s*:\\s*\"([^\"]*)\"").find(json)?.groupValues?.get(1) ?: "-"
+            runOnUiThread {
+                ipText.text = "IP VPN:\n$ip\n$city, $country\n$isp"
+            }
+        } catch (e: Exception) {
+            runOnUiThread {
+                ipText.text = "IP VPN: gagal dicek, ${e.message}"
+            }
+        }
+    }
+
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -534,7 +623,7 @@ class MainActivity : Activity() {
         saveSettings()
         if (protocolSpinner.selectedItemPosition != 0) {
             val name = protocolSpinner.selectedItem.toString()
-            statusText.text = "Status: Pengaturan $name tersimpan"
+            statusText.text = "● Pengaturan $name tersimpan"
             Toast.makeText(
                 this,
                 "Pengaturan $name tersimpan. Mesin $name belum terpasang, yang sudah bisa menyambung baru WireGuard.",
@@ -658,7 +747,7 @@ class MainActivity : Activity() {
             return
         }
         saveSettings()
-        statusText.text = "Status: Menyambungkan..."
+        statusText.text = "● MENYAMBUNGKAN..."
         thread {
             try {
                 val configText = if (text.startsWith("wireguard://")) {
@@ -670,7 +759,7 @@ class MainActivity : Activity() {
                 backend.setState(tunnel, Tunnel.State.UP, config)
             } catch (e: Exception) {
                 runOnUiThread {
-                    statusText.text = "Status: Gagal"
+                    statusText.text = "● GAGAL"
                     Toast.makeText(this, "Gagal: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }

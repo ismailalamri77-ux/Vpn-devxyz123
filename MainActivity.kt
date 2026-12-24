@@ -67,6 +67,7 @@ class MainActivity : Activity() {
     private val fields = mutableMapOf<String, EditText>()
     private var connected = false
     private var sshSession: Session? = null
+    private var socksServer: java.net.ServerSocket? = null
 
     private val tunnel = object : Tunnel {
         override fun getName(): String = "devxyz123"
@@ -917,8 +918,15 @@ class MainActivity : Activity() {
     private fun startSocksServer(session: Session) {
         thread {
             try {
-                val server = java.net.ServerSocket(1080, 50, java.net.InetAddress.getByName("127.0.0.1"))
-                while (session.isConnected) {
+                if (socksServer != null && !socksServer!!.isClosed) {
+                    addLog("Proxy SOCKS5 lokal 127.0.0.1:1080 sudah aktif")
+                    return@thread
+                }
+                val server = java.net.ServerSocket()
+                server.reuseAddress = true
+                server.bind(java.net.InetSocketAddress("127.0.0.1", 1080), 50)
+                socksServer = server
+                while (session.isConnected && !server.isClosed) {
                     val client = server.accept()
                     thread { handleSocksClient(session, client) }
                 }
@@ -1038,6 +1046,45 @@ class MainActivity : Activity() {
                     })
                     addLog("Menyambungkan SSH lewat TLS SSL 1.3 ke $host:$port, SNI $serverName")
                 }
+                val payload = fields["ssh_payload"]?.text?.toString()?.trim().orEmpty()
+                val proxy = fields["ssh_proxy"]?.text?.toString()?.trim().orEmpty()
+                if (!useTls && payload.isNotEmpty()) {
+                    session.setSocketFactory(object : com.jcraft.jsch.SocketFactory {
+                        override fun createSocket(hostName: String, portNumber: Int): java.net.Socket {
+                            val proxyParts = proxy.split(":")
+                            val proxyHost = if (proxyParts.size == 2) proxyParts[0] else hostName
+                            val proxyPort = if (proxyParts.size == 2) proxyParts[1].toIntOrNull() ?: portNumber else portNumber
+                            val socket = java.net.Socket()
+                            socket.connect(java.net.InetSocketAddress(proxyHost, proxyPort), 15000)
+                            val payloadText = payload
+                                .replace("[crlf]", "\r\n")
+                                .replace("[lf]", "\n")
+                                .replace("[cr]", "\r")
+                                .replace("[host_port]", "$hostName:$portNumber")
+                                .replace("[host]", hostName)
+                                .replace("[port]", portNumber.toString())
+                            socket.getOutputStream().write(payloadText.toByteArray())
+                            socket.getOutputStream().flush()
+                            addLog("Payload terkirim ke $proxyHost:$proxyPort")
+                            val response = StringBuilder()
+                            val buffer = ByteArray(1024)
+                            socket.soTimeout = 5000
+                            try {
+                                while (!response.contains("\r\n\r\n") && response.length < 8192) {
+                                    val count = socket.getInputStream().read(buffer)
+                                    if (count < 0) break
+                                    response.append(String(buffer, 0, count))
+                                }
+                            } catch (_: Exception) {}
+                            socket.soTimeout = 0
+                            addLog("Respons payload: ${response.lineSequence().firstOrNull() ?: "tidak ada"}")
+                            return socket
+                        }
+                        override fun getInputStream(socket: java.net.Socket) = socket.getInputStream()
+                        override fun getOutputStream(socket: java.net.Socket) = socket.getOutputStream()
+                    })
+                    addLog("Mode payload direct aktif")
+                }
                 session.setPassword(password)
                 session.setConfig("StrictHostKeyChecking", "no")
                 session.setConfig("PreferredAuthentications", "password")
@@ -1066,6 +1113,8 @@ class MainActivity : Activity() {
         if (sshSession != null) {
             thread {
                 try { sshSession?.disconnect() } catch (_: Exception) {}
+                try { socksServer?.close() } catch (_: Exception) {}
+                socksServer = null
                 sshSession = null
                 connected = false
                 runOnUiThread {

@@ -139,7 +139,7 @@ class MainActivity : Activity() {
         }
 
         val title = TextView(this).apply {
-            text = "🛡 DevXYZ Tunnel Pro"
+            text = "🛡 WARP+3 VPN"
             textSize = 30f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -440,7 +440,7 @@ class MainActivity : Activity() {
             }
         }
         val presetWireGuardButton = Button(this).apply {
-            text = "▶ Preset WireGuard Siap Klik Terhubung"
+            text = "▶ SAMBUNGKAN WARP+3"
             setTextColor(Color.WHITE)
             background = rounded("#0B63D6", "#38B6FF", 40f)
             setPadding(0, 28, 0, 28)
@@ -452,13 +452,9 @@ class MainActivity : Activity() {
             }
         }
         root.addView(presetWireGuardButton)
-        root.addView(configListTitle)
-        root.addView(configList)
-        root.addView(saveConfigButton)
         refreshConfigList()
         protocolSpinner.visibility = android.view.View.GONE
         root.addView(protocolSpinner)
-        root.addView(wireGuardSection)
         root.addView(vmessSection)
         root.addView(vlessSection)
         root.addView(trojanSection)
@@ -467,14 +463,6 @@ class MainActivity : Activity() {
         root.addView(connectButton)
         root.addView(pingButton)
         root.addView(pingText)
-        root.addView(label("Pengaturan DNS"))
-        root.addView(dnsInput)
-        root.addView(label("MTU (1280 disarankan)"))
-        root.addView(mtuInput)
-        root.addView(label("PersistentKeepalive (detik)"))
-        root.addView(keepaliveInput)
-        root.addView(label("AllowedIPs"))
-        root.addView(allowedSpinner)
         root.addView(label("Log Koneksi"))
         logText = TextView(this).apply {
             text = ""
@@ -581,7 +569,7 @@ class MainActivity : Activity() {
             }
             val image = ImageView(this).apply { setImageBitmap(bitmap) }
             AlertDialog.Builder(this)
-                .setTitle("QR Code DevXYZ Tunnel Pro")
+                .setTitle("QR Code WARP+3 VPN")
                 .setMessage("QR ini berisi kunci rahasia, jangan bagikan ke siapa pun.")
                 .setView(image)
                 .setPositiveButton("Tutup", null)
@@ -742,9 +730,9 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 "devxyz123_vpn",
-                "DevXYZ Tunnel Pro",
+                "WARP+3 VPN",
                 NotificationManager.IMPORTANCE_LOW
-            ).apply { description = "Status koneksi DevXYZ Tunnel Pro" }
+            ).apply { description = "Status koneksi WARP+3 VPN" }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
@@ -763,7 +751,7 @@ class MainActivity : Activity() {
         }
         val notification = builder
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("DevXYZ Tunnel Pro Terhubung")
+            .setContentTitle("WARP+3 VPN Terhubung")
             .setContentText("VPN aktif, koneksi kamu terlindungi")
             .setOngoing(true)
             .setContentIntent(openApp)
@@ -1160,13 +1148,7 @@ class MainActivity : Activity() {
         }
     }
     companion object {
-        private const val PRESET_SSH_SERVER = "domainkamu.com"
-        private const val PRESET_SSH_PORT = "443"
-        private const val PRESET_SSH_USER = "usernamekamu"
-        private const val PRESET_SSH_PASSWORD = "passwordkamu"
-        private const val PRESET_SSH_SNI = "domainkamu.com"
-        private const val PRESET_SSH_PAYLOAD = ""
-        private const val PRESET_SSH_PROXY = ""
-        private const val PRESET_WIREGUARD_CONFIG = ""
+        private const val PRESET_WIREGUARD_CONFIG = "wireguard://0MUG9HCB1%2FBpGld9sPul9hiOcoaL6rySZ6jV9%2FZmJ3I%3D@188.114.96.1:2408?address=172.16.0.2%2F32%2C2606%3A4700%3A110%3A859b%3A1a24%3Aba09%3A3ab7%3A78c9%2F128&publickey=bmXOC%2BF1FxEMF9dyiK2H5%2F1SUtzH0JuVo51h2wPfgyo%3D&privatekey=0MUG9HCB1%2FBpGld9sPul9hiOcoaL6rySZ6jV9%2FZmJ3I%3D#%F0%9F%94%A5%E2%98%81%EF%B8%8F%20WARP%2B%202"
+    
     }
 }

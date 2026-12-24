@@ -914,6 +914,94 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun startSocksServer(session: Session) {
+        thread {
+            try {
+                val server = java.net.ServerSocket(1080, 50, java.net.InetAddress.getByName("127.0.0.1"))
+                while (session.isConnected) {
+                    val client = server.accept()
+                    thread { handleSocksClient(session, client) }
+                }
+            } catch (e: Exception) {
+                addLog("Proxy SOCKS5 berhenti: ${e.message}")
+            }
+        }
+    }
+
+    private fun handleSocksClient(session: Session, client: java.net.Socket) {
+        try {
+            val input = client.getInputStream()
+            val output = client.getOutputStream()
+            val version = input.read()
+            val methods = input.read()
+            repeat(methods) { input.read() }
+            output.write(byteArrayOf(5, 0))
+            output.flush()
+            input.read()
+            val command = input.read()
+            input.read()
+            val addressType = input.read()
+            val host = when (addressType) {
+                1 -> {
+                    val bytes = ByteArray(4)
+                    input.read(bytes)
+                    bytes.joinToString(".") { (it.toInt() and 0xFF).toString() }
+                }
+                3 -> {
+                    val length = input.read()
+                    val bytes = ByteArray(length)
+                    input.read(bytes)
+                    String(bytes)
+                }
+                else -> {
+                    val bytes = ByteArray(16)
+                    input.read(bytes)
+                    java.net.InetAddress.getByAddress(bytes).hostAddress ?: ""
+                }
+            }
+            val port = (input.read() shl 8) or input.read()
+            if (command != 1) {
+                output.write(byteArrayOf(5, 7, 0, 1, 0, 0, 0, 0, 0, 0))
+                output.flush()
+                client.close()
+                return
+            }
+            val channel = session.openChannel("direct-tcpip") as com.jcraft.jsch.ChannelDirectTCPIP
+            channel.setHost(host)
+            channel.setPort(port)
+            channel.setOrgIPAddress("127.0.0.1")
+            channel.setOrgPort(client.port)
+            val channelInput = channel.inputStream
+            val channelOutput = channel.outputStream
+            channel.connect(10000)
+            output.write(byteArrayOf(5, 0, 0, 1, 0, 0, 0, 0, 0, 0))
+            output.flush()
+            thread {
+                try {
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        channelOutput.write(buffer, 0, count)
+                        channelOutput.flush()
+                    }
+                } catch (_: Exception) {}
+                try { channel.disconnect() } catch (_: Exception) {}
+            }
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = channelInput.read(buffer)
+                if (count < 0) break
+                output.write(buffer, 0, count)
+                output.flush()
+            }
+            channel.disconnect()
+            client.close()
+        } catch (e: Exception) {
+            try { client.close() } catch (_: Exception) {}
+        }
+    }
+
     private fun connectSsh() {
         val host = fields["ssh_server"]?.text?.toString()?.trim().orEmpty()
         val port = fields["ssh_port"]?.text?.toString()?.trim()?.toIntOrNull() ?: 443
@@ -932,7 +1020,7 @@ class MainActivity : Activity() {
                 session.setConfig("StrictHostKeyChecking", "no")
                 session.setConfig("PreferredAuthentications", "password")
                 session.connect(15000)
-                session.setPortForwardingL("127.0.0.1", 1080)
+                startSocksServer(session)
                 sshSession = session
                 connected = true
                 runOnUiThread {

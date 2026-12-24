@@ -228,6 +228,10 @@ class MainActivity : Activity() {
             label("Password SSH"), field("slowdns_password", "password ssh", true)
         )
 
+        protocolSections.forEachIndexed { index, section ->
+            section.visibility = if (index == 0) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        protocolSpinner.setSelection(0)
         protocolSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 protocolSections.forEachIndexed { index, layout ->
@@ -435,11 +439,24 @@ class MainActivity : Activity() {
                 }
             }
         }
+        val presetWireGuardButton = Button(this).apply {
+            text = "▶ Preset WireGuard Siap Klik Terhubung"
+            setTextColor(Color.WHITE)
+            background = rounded("#0B63D6", "#38B6FF", 40f)
+            setPadding(0, 28, 0, 28)
+            setOnClickListener {
+                protocolSpinner.setSelection(0)
+                configInput.setText(PRESET_WIREGUARD_CONFIG)
+                addLog("Preset WireGuard dimuat, menyambungkan...")
+                requestVpnPermission()
+            }
+        }
+        root.addView(presetWireGuardButton)
         root.addView(configListTitle)
         root.addView(configList)
         root.addView(saveConfigButton)
         refreshConfigList()
-        root.addView(label("Protokol"))
+        protocolSpinner.visibility = android.view.View.GONE
         root.addView(protocolSpinner)
         root.addView(wireGuardSection)
         root.addView(vmessSection)
@@ -448,11 +465,6 @@ class MainActivity : Activity() {
         root.addView(sshSection)
         root.addView(slowDnsSection)
         root.addView(connectButton)
-        root.addView(importButton)
-        root.addView(exportButton)
-        root.addView(showQrButton)
-        root.addView(scanQrButton)
-        root.addView(importQrButton)
         root.addView(pingButton)
         root.addView(pingText)
         root.addView(label("Pengaturan DNS"))
@@ -1146,5 +1158,15 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+    companion object {
+        private const val PRESET_SSH_SERVER = "domainkamu.com"
+        private const val PRESET_SSH_PORT = "443"
+        private const val PRESET_SSH_USER = "usernamekamu"
+        private const val PRESET_SSH_PASSWORD = "passwordkamu"
+        private const val PRESET_SSH_SNI = "domainkamu.com"
+        private const val PRESET_SSH_PAYLOAD = ""
+        private const val PRESET_SSH_PROXY = ""
+        private const val PRESET_WIREGUARD_CONFIG = ""
     }
 }

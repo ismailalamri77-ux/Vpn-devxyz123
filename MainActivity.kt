@@ -932,7 +932,7 @@ class MainActivity : Activity() {
                 session.setConfig("StrictHostKeyChecking", "no")
                 session.setConfig("PreferredAuthentications", "password")
                 session.connect(15000)
-                session.setPortForwardingL(1080)
+                session.setPortForwardingL("127.0.0.1", 1080)
                 sshSession = session
                 connected = true
                 runOnUiThread {
